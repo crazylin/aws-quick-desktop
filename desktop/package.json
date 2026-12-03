@@ -1,0 +1,15 @@
+{
+  "name": "aws-quick-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tauri desktop shell for aws-quick2api (upstream code is bundled unmodified)",
+  "scripts": {
+    "prepare:gateway": "node scripts/prepare-gateway.mjs",
+    "icon": "node scripts/make-icon.mjs && tauri icon build/icon-source.png",
+    "build": "tauri build",
+    "build:exe": "tauri build --no-bundle"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

@@ -1,0 +1,15 @@
+diff --git a/src/core/key-pool.ts b/src/core/key-pool.ts
+index fda2a4d..39d98f3 100644
+--- a/src/core/key-pool.ts
++++ b/src/core/key-pool.ts
+@@ -1971,6 +1971,10 @@ export class UpstreamKeyPool {
+         slot.label = validEmail;
+         this.persist({ mirrorToEnv: false });
+       }
++      if (dname && !slot.label?.trim()) {
++        slot.label = dname.trim();
++        this.persist({ mirrorToEnv: false });
++      }
+     }
+     if (extra?.cloudSessionCount !== undefined) slot.cloudSessionCount = extra.cloudSessionCount;
+     if (extra?.tokenRemainingSec !== undefined) slot.tokenRemainingSec = extra.tokenRemainingSec;

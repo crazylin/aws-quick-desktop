@@ -1,0 +1,79 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  UPSTREAM_REPO: https://github.com/kuk-888/aws-quick2api.git
+  UPSTREAM_REF: b30e1bde7d95cc27c28643964eb3e25455243c7c
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            args: --bundles nsis
+          - name: macos-arm64
+            os: macos-latest
+            args: --bundles dmg
+          - name: macos-x64
+            os: macos-15-intel
+            args: --bundles dmg
+          - name: linux-x64
+            os: ubuntu-22.04
+            args: --bundles deb,appimage
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
+
+      - name: Fetch upstream gateway and apply patch
+        shell: bash
+        run: |
+          git clone --filter=blob:none "$UPSTREAM_REPO" src_repo
+          git -C src_repo checkout "$UPSTREAM_REF"
+          git -C src_repo apply --ignore-whitespace ../desktop/patches/key-pool-label.patch
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Stage gateway and Node runtime
+        working-directory: desktop
+        run: npm run prepare:gateway
+
+      - name: Build and publish
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('manual-{0}', github.run_number) }}
+          releaseName: AWS Quick Desktop ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('manual-{0}', github.run_number) }}
+          releaseDraft: true
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/') }}
+          args: ${{ matrix.args }}
