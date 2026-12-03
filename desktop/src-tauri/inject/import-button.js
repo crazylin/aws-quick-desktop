@@ -22,13 +22,13 @@
       var t = a.trim();
       if (!t) return null;
       if (t.charAt(0) === "{" || t.charAt(0) === "[") { try { return toCredential(JSON.parse(t), label); } catch (e) { return null; } }
-      return { apiKey: t, label: label };
+      return { apiKey: t };
     }
     if (!a || typeof a !== "object") return null;
     if (typeof a.apiKey === "string" && a.apiKey.trim()) {
       var c0 = { apiKey: a.apiKey };
       ["label", "enabled", "proxyUrl", "chatAgentId", "group", "email"].forEach(function (k) { if (a[k] !== undefined) c0[k] = a[k]; });
-      if (!c0.label && label) c0.label = label;
+      if (!c0.label && typeof c0.email === "string" && c0.email.indexOf("@") > 0) c0.label = c0.email;
       return c0;
     }
     var clientId = a.client_id || a.clientId, clientSecret = a.client_secret || a.clientSecret;
@@ -47,6 +47,7 @@
     if (a.name) obj.name = a.name;
     var out = { apiKey: "oauth:" + b64url(JSON.stringify(obj)) };
     if (a.label) out.label = a.label;
+    else if (typeof a.email === "string" && a.email.indexOf("@") > 0) out.label = a.email;
     if (a.email) out.email = a.email;
     return out;
   }
@@ -68,7 +69,7 @@
     if (!t) return acc;
     try { collect(JSON.parse(t), label, acc); return acc; } catch (e) { /* not a single JSON doc */ }
     // otherwise: one credential per line (oauth:... / cURL / token)
-    t.split(/\r?\n/).forEach(function (line, i) { var c = toCredential(line, label + "-" + (i + 1)); if (c) acc.push(c); });
+    t.split(/\r?\n/).forEach(function (line) { var c = toCredential(line); if (c) acc.push(c); });
     return acc;
   }
 
