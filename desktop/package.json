@@ -7,7 +7,8 @@
     "prepare:gateway": "node scripts/prepare-gateway.mjs",
     "icon": "node scripts/make-icon.mjs && tauri icon build/icon-source.png",
     "build": "tauri build",
-    "build:exe": "tauri build --no-bundle"
+    "build:exe": "tauri build --no-bundle",
+    "tauri": "tauri"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"
